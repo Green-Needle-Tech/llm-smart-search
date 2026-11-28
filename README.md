@@ -131,9 +131,10 @@ score = Σ_engines 1/(60 + rank) × 100   + small domain-quality & recency bonus
 
 ## Deduplication
 
-URLs are normalized (lowercase netloc, trailing slash stripped, query/fragment ignored), plus **docs-alias collapsing**:
+URLs are normalized (`http` ≡ `https`, lowercase host with `www.` and default ports stripped, trailing slash and fragments removed, tracking query params stripped while identity params like `?v=` and `?id=` are preserved), plus **docs-alias & arXiv collapsing**:
 
-- `/docs/18/…` ≡ `/docs/current/…` ≡ `/docs/latest/…` → merged as one result
+- `/docs/18/…` ≡ `/docs/18/2/…` ≡ `/docs/current/…` ≡ `/docs/latest/…` → merged as one result
+- `arxiv.org/abs/2301.12345v2` ≡ `arxiv.org/pdf/2301.12345.pdf` ≡ `arxiv.org/html/2301.12345v1` → merged for cross-engine confirmation
 - Conservative: version segments only collapse after docs-style segments (`docs`, `api`, `reference`, `guide`, `wiki`, `learn`)
 - Content-bearing versions stay separate: `/blog/pg-18-tuning` ≠ `/blog/pg-19-tuning`
 
@@ -174,8 +175,16 @@ URLs are normalized (lowercase netloc, trailing slash stripped, query/fragment i
 
 | Code | Meaning |
 |---|---|
-| 0 | Search completed (engines may still be listed in `errors`) |
-| 2 | Usage error — empty query, or `MAX_RESULTS` not an integer in 1–50 |
+| 0 | Search completed (engines may still be listed in `errors`) or `--help` shown |
+| 2 | Usage error — empty query, unknown flag, or `MAX_RESULTS` not an integer in 1–50 |
+
+## Testing
+
+Zero external dependencies — run the stdlib `unittest` suite directly:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 ## Documentation
 
@@ -192,6 +201,7 @@ URLs are normalized (lowercase netloc, trailing slash stripped, query/fragment i
 
 ## Changelog
 
+- **v3.1.0** — Code audit & optimization: importable `main()` architecture + stdlib unit test suite; fixed `_with_retry()` so non-transient errors (missing API keys, 4xx, arXiv 406) fail immediately and `Retry-After` is respected; fixed `IndexError` in multi-segment docs URL collapsing; improved URL normalization (`http`/`https`, `www.`, arXiv `/abs/`/`/pdf/`/`/html/` aliases, identity query params); O(1) suffix domain-quality lookup; UTC-consistent ISO & relative-age recency parsing; ElementTree XML parsing for arXiv; HTML cleanup for Brave; `EXA_SEARCH_TYPE` validation; deterministic tie-breaking; atomic wiki archive writes & Markdown escaping; non-crashing `load_env()` preserving process env overrides.
 - **v3.0.0** (2026-09-27) — Firecrawl v2 API migration (`/v2/search`, source-type grouping, `FIRECRAWL_SOURCES`); Exa search-mode selector (`EXA_SEARCH_TYPE`, `EXA_CATEGORY`, `EXA_USER_LOCATION`); Brave extra snippets + `BRAVE_FRESHNESS`/`BRAVE_COUNTRY`/`BRAVE_SEARCH_LANG`; arXiv 2026 UA compliance + 406 throttling surfaced clearly.
 - **v2.4.0** (2026-08-27) — L2 Hindsight pointer retention for L3 LLM Wiki research query archives (stores `wiki-ref` episode in Hindsight memory for semantic/temporal discovery).
 - **v2.3.0** (2026-08-27) — Brave Search replaces Tavily as engine #3 (independent index, X-Subscription-Token auth, page_age dates); synthesized-answer feature removed from JSON output.
